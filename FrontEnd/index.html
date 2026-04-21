@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>QA Test Dashboard</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Arial;
+      background: #f5f7fb;
+    }
+
+    .header {
+      background: #2d3e50;
+      color: white;
+      padding: 15px 20px;
+      font-size: 20px;
+    }
+
+    .container {
+      padding: 20px;
+      max-width: 900px;
+      margin: auto;
+    }
+
+    .input-box {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+      margin-bottom: 20px;
+    }
+
+    input {
+      padding: 10px;
+      margin: 5px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+
+    button {
+      padding: 10px 15px;
+      border: none;
+      border-radius: 6px;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+      margin: 5px;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    .stats {
+      margin: 10px 0;
+      font-weight: bold;
+    }
+
+    .card {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .pass {
+      color: green;
+      font-weight: bold;
+    }
+
+    .fail {
+      color: red;
+      font-weight: bold;
+    }
+
+    .notrun {
+      color: gray;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="header">QA Test Dashboard</div>
+
+<div class="container">
+
+  <div class="input-box">
+    <input id="username" placeholder="Username">
+    <input id="password" placeholder="Password">
+
+    <button onclick="addTest()">Add Test</button>
+    <button onclick="runAllTests()">Run All</button>
+    <button onclick="exportReport()">Export Report</button>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div id="list"></div>
+
+</div>
+
+<script>
+
+let tests = [];
+
+function addTest() {
+  let username = document.getElementById("username").value;
+  let password = document.getElementById("password").value;
+
+  if (!username || !password) {
+    alert("Enter username & password");
+    return;
+  }
+
+  tests.push({
+    username,
+    password,
+    status: "Not Run"
+  });
+
+  render();
+}
+
+function render() {
+  let div = document.getElementById("list");
+  div.innerHTML = "";
+
+  let pass = 0, fail = 0;
+
+  tests.forEach((t, i) => {
+
+    let cls = "notrun";
+    if (t.status === "Pass") { cls = "pass"; pass++; }
+    if (t.status === "Fail") { cls = "fail"; fail++; }
+
+    div.innerHTML += `
+      <div class="card">
+        <p><b>User:</b> ${t.username}</p>
+        <p><b>Password:</b> ${t.password}</p>
+        <p>Status: <span class="${cls}">${t.status}</span></p>
+        <button onclick="runTest(${i})">Run Test</button>
+      </div>
+    `;
+  });
+
+  document.getElementById("stats").innerText =
+    `Total: ${tests.length} | Pass: ${pass} | Fail: ${fail}`;
+}
+
+async function runTest(i) {
+  let t = tests[i];
+
+  let res = await fetch("http://localhost:3000/login-test", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(t)
+  });
+
+  let data = await res.json();
+
+  tests[i].status = data.status;
+  render();
+}
+
+async function runAllTests() {
+  for (let i = 0; i < tests.length; i++) {
+    await runTest(i);
+  }
+}
+
+function exportReport() {
+  let csv = "Username,Password,Status\n";
+
+  tests.forEach(t => {
+    csv += `${t.username},${t.password},${t.status}\n`;
+  });
+
+  let blob = new Blob([csv], { type: "text/csv" });
+  let url = URL.createObjectURL(blob);
+
+  let a = document.createElement("a");
+  a.href = url;
+  a.download = "QA_Report.csv";
+  a.click();
+}
+
+</script>
+
+</body>
+</html>
